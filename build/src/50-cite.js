@@ -796,14 +796,18 @@ function CiteTabBodyInner(props) {
         if (!alive) return
         var items = (t && (t.items || t.chunks)) || []
         if (!Array.isArray(items)) items = []
+        var tName = (t && t.title) || doc || ''
         setS({
           loading: false,
           error: '',
-          doc: doc || (t && t.title) || '',
+          doc: tName,
           items: items,
           focusId: chunkId,
           knowledgeId: kid,
           kbId: kbId,
+          // ext 与 knowledgeId 必须在同一帧写死：分别推就会有一帧「新 id 配旧 ext」，
+          // 表现为 Word→Excel 闪一下 Could not find workbook。
+          ext: extOf({ file_name: tName }),
         })
       })
     }).catch(function (e) {
@@ -855,8 +859,9 @@ function CiteTabBodyInner(props) {
   // fileMeta 必须属于当前这份文档，否则宁可只信标题 ——
   // 拿错文档的 fileMeta 会让 ext 与 id 指向两个不同的文件（Word/Excel 互切报错）。
   var metaCur = fileMeta && s.knowledgeId && fileMeta.id === s.knowledgeId ? fileMeta : null
-  var fileName = (metaCur && (metaCur.file_name || metaCur.title)) || ''
-  var fileExt = fileName ? extOf({ file_name: fileName, file_type: metaCur.file_type }) : extOf(s.doc || '')
+  var fileName = (metaCur && (metaCur.file_name || metaCur.title)) || s.doc || ''
+  // s.ext 是与 knowledgeId 同一帧写下的；只有它缺失时才现推（首帧兜底）。
+  var fileExt = s.ext || (metaCur ? extOf({ file_name: metaCur.file_name || metaCur.title || '', file_type: metaCur.file_type }) : extOf(s.doc || ''))
 
   return h('div', { className: 'dsh-wk-citetab', ref: hostRef },
     h('div', { className: 'dsh-wk-citetab-h' },

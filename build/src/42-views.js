@@ -231,16 +231,34 @@ function SheetView(props) {
   // 表格数据只看文件 id：同一张表换角标位置不重新取、不重建表格。
   React.useEffect(function () {
     var alive = true
-    setS({ loading: true })
-    api('/sheet?id=' + encodeURIComponent(props.id || '')).then(function (r) {
+    var timers = []
+    var tries = 0
+    // 换文档的瞬间 props.id 可能还是上一份的（ext 与 id 来自不同 state），
+    // 那一次 /sheet 必然拿到别的格式的字节，SheetJS 直接抛 Could not find workbook。
+    // 用户不该看到这个中间态：失败就静默重试，成功即覆盖。
+    function run() {
+      tries += 1
       if (!alive) return
-      if (!r || !r.ok) { setS({ loading: false, error: (r && r.message) || '读不到表格' }); return }
-      setS({ loading: false, sheets: r.sheets || [], sheetNames: r.sheetNames || [] })
-    }).catch(function (e) {
-      if (alive) setS({ loading: false, error: String((e && e.message) || e) })
-    })
+      setS({ loading: true })
+      api('/sheet?id=' + encodeURIComponent(props.id || '')).then(function (r) {
+        if (!alive) return
+        if (!r || !r.ok) throw new Error((r && r.message) || '读不到表格')
+        var sheets = r.sheets || []
+        if (!sheets.length) throw new Error('这份文件里没有可显示的表格')
+        setS({ loading: false, sheets: sheets, sheetNames: r.sheetNames || [] })
+      }).catch(function (e) {
+        if (!alive) return
+        if (tries < 3) {
+          timers.push(setTimeout(run, tries === 1 ? 600 : 1500))
+          return
+        }
+        setS({ loading: false, error: String((e && e.message) || e) })
+      })
+    }
+    run()
     return function () {
       alive = false
+      timers.forEach(function (t) { clearTimeout(t) })
       if (undoRef.current) { try { undoRef.current() } catch (e) {} undoRef.current = null }
     }
   }, [props.id])

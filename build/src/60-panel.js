@@ -1,3 +1,13 @@
+// 把底层报错翻成用户能动手的方向
+function downHint(text) {
+  var t = String(text || '')
+  if (/timeout|aborted|ETIMEDOUT/i.test(t)) return '请求超时：服务可能没启动，或者中间有防火墙拦着。'
+  if (/401|unauthor|forbidden|api key/i.test(t)) return '鉴权失败：API Key 不正确或已过期，请到「检查配置」里重新填。'
+  if (/ENOTFOUND|ECONNREFUSED|EHOSTUNREACH|fetch failed|NetworkError/i.test(t)) return '地址不通：确认主机名、端口和网络可达性。'
+  if (/50\d/.test(t)) return '服务端出错：服务本身在，但处理请求时异常，看服务端日志。'
+  return '可以先点「重新连接」；一直不行就到「检查配置」里核对地址和密钥。'
+}
+
 function WeKnoraPage(props) {
   var panelActive = !props || props.active !== false
   var s = usePanelState()
@@ -39,6 +49,44 @@ function WeKnoraPage(props) {
           }),
         ),
       ),
+    )
+  }
+
+  // ── 配置了但连不上 ──
+  // 这时候不能落到下面的正常分支：列表是空的、只有一行红字，
+  // 用户第一反应是「我地址填错了」，而实际原因多半是服务没起来或网络不通。
+  if (status.configured && status.reachable === false) {
+    return h('div', { className: 'dsh-wk-root' },
+      h('div', { className: 'dsh-wk-head' },
+        h('span', { className: 'dsh-wk-title' }, '知识库 WeKnora'),
+        h('span', { className: 'dsh-wk-spacer' }),
+        h('button', { className: 'dsh-wk-ibtn', title: '重新检测', onClick: function () { setError(''); refreshStatus() } }, h(RefreshIcon)),
+      ),
+      h('div', { className: 'dsh-wk-body' },
+        h('div', { className: 'dsh-wk-center' },
+          h('div', { className: 'dsh-wk-down' },
+            h('div', { className: 'dsh-wk-down-t' }, '连接不上知识库服务'),
+            h('div', { className: 'dsh-wk-down-s' },
+              '配置是有的，只是这一次没连上 —— 通常是服务没启动、网络不通，或者密钥失效。'),
+            h('div', { className: 'dsh-wk-down-kv' },
+              h('span', { className: 'dsh-wk-down-k' }, '地址'),
+              h('span', { className: 'dsh-wk-down-v' }, status.baseUrl || '（未设置）')),
+            status.error ? h('div', { className: 'dsh-wk-down-kv' },
+              h('span', { className: 'dsh-wk-down-k' }, '原因'),
+              h('span', { className: 'dsh-wk-down-v dsh-wk-down-err' }, status.error)) : null,
+            h('div', { className: 'dsh-wk-down-why' }, downHint(status.error)),
+            h('div', { className: 'dsh-wk-down-btns' },
+              h('button', { className: 'dsh-wk-btn dsh-wk-btn-pri', onClick: function () { setError(''); refreshStatus() } }, '重新连接'),
+              h('button', { className: 'dsh-wk-btn', onClick: function () { setShowSetup(true) } }, '检查配置')),
+          ),
+        ),
+      ),
+      showSetup ? h(SetupDialog, {
+        status: status,
+        error: error,
+        onClose: function () { setShowSetup(false) },
+        onSaved: function () { setShowSetup(false); setError(''); refreshStatus() },
+      }) : null,
     )
   }
 

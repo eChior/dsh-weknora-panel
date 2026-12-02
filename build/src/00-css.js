@@ -314,6 +314,17 @@ var CSS = [
   // 否则一个装了整段制度的单元格就有几千像素宽。
   '.dsh-wk-sheettable td,.dsh-wk-sheetbox td,.dsh-wk-sheetbox th{border:1px solid #ececec;padding:3px 8px;vertical-align:top;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}',
   '.dsh-wk-sheethead{background:#f5f7fa!important;font-weight:600}',
+  '.dsh-wk-down{max-width:440px;padding:20px 22px;border:1px solid #e6e6e6;border-radius:10px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.05)}',
+  '.dsh-wk-down-t{font-size:15px;font-weight:600;color:#c0392b;margin-bottom:6px}',
+  '.dsh-wk-down-s{font-size:13px;line-height:1.7;color:#666;margin-bottom:14px}',
+  '.dsh-wk-down-kv{display:flex;gap:8px;font-size:12.5px;line-height:1.7;margin-bottom:4px}',
+  '.dsh-wk-down-k{flex:0 0 34px;color:#999}',
+  '.dsh-wk-down-v{flex:1;color:#333;word-break:break-all}',
+  '.dsh-wk-down-err{color:#c0392b}',
+  '.dsh-wk-down-why{margin:12px 0 16px;padding:9px 11px;border-radius:6px;background:#fafafa;font-size:12.5px;line-height:1.7;color:#555}',
+  '.dsh-wk-down-btns{display:flex;gap:8px}',
+  '.dsh-wk-btn-pri{background:#0052d9;color:#fff;border-color:#0052d9}',
+  '.dsh-wk-btn-pri:hover{background:#0046bb}',
 ].join('')
 
 var CSS_TAG_ID = 'dsh-weknora/panel.css'
